@@ -445,8 +445,7 @@ This is the **distribution and documentation** repository for Anulus. It contain
 
 `
 .
-├── docs/                 Install guide, verification, permissions, FAQ, release notes template
-├── assets/               App icon, screenshots, and documentation assets
+├── docs/                 Install guide, verification, permissions, FAQ
 ├── CHANGELOG.md          Version history
 ├── CODE_OF_CONDUCT.md    Community guidelines
 ├── CONTRIBUTING.md       How to contribute (note: code contributions not accepted)
