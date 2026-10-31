@@ -22,3 +22,4 @@
 # 让语言统计忽略纯文档目录
 docs/**   linguist-documentation
 assets/** linguist-documentation
+
