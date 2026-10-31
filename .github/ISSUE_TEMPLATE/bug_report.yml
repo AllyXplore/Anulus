@@ -107,3 +107,4 @@ body:
       description: Free storage, whether a local model was running, recent changes, and so on / 可用空间、是否在跑本地模型、最近做过的改动等
     validations:
       required: false
+
