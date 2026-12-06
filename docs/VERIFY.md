@@ -161,3 +161,4 @@ apksigner verify --print-certs "C:\路径\Anulus-3.1.4-arm64-v8a.apk"
 - 先从官方页面重新下载——下载中断是最常见的原因。
 - 若仍然对不上，说明该文件不是我们发布的版本。请删除它，并通过
   [../SECURITY.md](../SECURITY.md) 中的渠道告知我们它的来源。
+
