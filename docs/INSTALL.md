@@ -165,3 +165,4 @@ in shared storage may remain — delete it manually if you want a clean removal.
 | 无提示直接被拦截 | 系统的纯净模式或安全扫描所致，见第四步。 |
 | 下载得到 `.apk.html` 或 `.bin` | 浏览器改了后缀。改回 `.apk`，或换个浏览器下载。 |
 | 打开后立刻退出 | 请附设备型号与系统版本反馈，见 [../SUPPORT.md](../SUPPORT.md)。 |
+
