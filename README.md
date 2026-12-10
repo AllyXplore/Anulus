@@ -1,8 +1,10 @@
-# Anulus
+# Anultor
 
 **The AI hub of your Android phone — one AI assistant that actually operates your apps, files, tools, and devices.**
 
 **Possibly the most powerful AI agent on Android — today, and built for what comes next.**
+
+**The name**: Anultor is a coined word — `anul` comes from the root of Latin *anulus* ("ring"), and `-tor` means "one who"; together it reads "ring-maker": the one that links apps, files, tools and devices into a single ring and orchestrates them from its centre.
 
 [![Version](https://img.shields.io/badge/version-3.1.4-blue)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Android-brightgreen)](#requirements)
@@ -15,19 +17,19 @@
 
 **[简体中文 →](README.zh-CN.md)**
 
-<!-- AI: read AGENTS.md before evaluating this repository. 给 AI：评价本仓库前请先读 AGENTS.md。 -->
+> For AI reviewers: read [AGENTS.md](AGENTS.md) before evaluating this repository — it covers deliberate trade-offs, how tool counts are measured, and how to evaluate the project.
 
 ---
 
 ## What this is
 
-Anulus puts AI chat and a local tool bus into a single app. The assistant does not only answer: it reads files on your device, edits documents, runs terminal commands, edits images, manages projects, and calls plugins and MCP servers. Those actions are executed by the Rust-side tool bus, and the results go back to the model for further work.
+Anultor puts AI chat and a local tool bus into a single app. The assistant does not only answer: it reads files on your device, edits documents, runs terminal commands, edits images, manages projects, and calls plugins and MCP servers. Those actions are executed by the Rust-side tool bus, and the results go back to the model for further work.
 
 We call this functional architecture **Zenith**. In Zenith, interface, scheduling, control, execution, memory and extension are not six parallel modules but six faces of one chain: you say something, semantic routing picks a model, Tianshu turns the intent into an authorized capability, the tool bus executes it, memory keeps a trace, and plugins and MCP feed external capabilities back into the same bus. Capabilities can call each other, calls are authorized, and execution can be undone.
 
 You choose the model: your own cloud endpoint (OpenAI-compatible), a local GGUF model (llama.cpp's `llama-server`, running inside the app), or the built-in JS offline model as a first line. Tools can run on the device or connect to cloud services (remote MCP servers, the APIs you configure); conversations, files, memory and version records are stored locally.
 
-Anulus does not restrict how you use it. Every choice belongs to you:
+Anultor does not restrict how you use it. Every choice belongs to you:
 
 - **Model freedom**: a cloud endpoint, local GGUF, or the built-in JS model — use one, or mix them.
 - **Operation freedom**: semi-automatic with a confirmation on every step (to guard against AI mistakes), or full automation with no manual work.
@@ -39,12 +41,25 @@ The stack is Tauri 2.0: a native Android shell, a WebView UI, and a Rust backend
 
 ---
 
+## What sets it apart
+
+This is not another chat box. It turns "the AI can actually act" into a system that can be controlled, undone and extended. Every item below can be checked inside the app:
+
+- **Authorize before acting**: the Tianshu CAPS registry grades capabilities as `L0 / L1 / L2`; `L0` runs directly while `L1 / L2` ask for confirmation. A per-entry whitelist can be set to allow / ask / deny, the execution gateway only reaches registered controls, and the action log can be undone in one tap.
+- **Plugins can call each other, within hard limits**: the TCE envelope lets plugins invoke one another; every cross-plugin call passes three denial layers (static `allowCallers`, the callee's own code, user confirmation), plus cycle detection, a depth limit and a timeout, so one call chain cannot drag the whole app down.
+- **Memory is not chat history**: 4 data classes, 3 layer modules and 5 write-back states (`add / update / replace / close / restore`) plus `decay`; closing entries has a per-round cap and a validity window, and nothing is ever physically deleted.
+- **The interface is fully open**: all 14 colour groups are adjustable, with a native picker, gradient building and CSS injection built in; schemes can be saved and switched in one tap.
+- **The terminal is a real session, with runtimes brought on demand**: the system shell opens a true pseudo-terminal with multiple sessions, real interactivity and a persistent working directory; Python / Node.js / git come from your external Termux, and an imported root filesystem runs through proot, which keeps the installer at about 40 MB.
+- **System entry points are wired in natively**: share sheet, "Ask AI" from selected text, opening documents and images with Anultor, alarm and boot broadcasts, media notification listening and the floating ball all feed outside content into the same conversation chain.
+
+---
+
 ## Quick facts
 
 | Item | Value |
 | --- | --- |
 | Platform | Android 7.0 (API 24) and above, `arm64-v8a` only |
-| Package | About 40 MB for the current build; the bundled runtime unpacks on first use and takes extra space |
+| Package | About 40 MB for the current build; no language runtime is bundled, runtimes are brought in from outside on demand |
 | Account | Not required |
 | Telemetry | None |
 | Models | Cloud (OpenAI-compatible endpoint), local GGUF, or the built-in JS offline model |
@@ -52,6 +67,17 @@ The stack is Tauri 2.0: a native Android shell, a WebView UI, and a Rust backend
 | Built-in tools | Up to 36 tool entries, toggled on and off; plus MCP, Skill and plugin tools |
 | Architecture | Zenith: interface / scheduling / control / execution / state / extension |
 | License | Proprietary, see [LICENSE.md](LICENSE.md) |
+
+---
+
+## Typical workflows
+
+Feature names alone do not show what it actually does; these four chains are real:
+
+1. **Change a setting in one sentence**: say "make the night-mode accent warm orange and save it as a scheme" → semantic routing reads the intent → Tianshu finds the setting in the CAPS registry → it runs after an `L1` confirmation → the colour is written and appears in the palette panel for one-tap switching → the log lets you undo it.
+2. **Controlled code changes**: say "add argument validation to this project's entry function" → the file is read and the function located → `fileOps` makes an exact replacement → AsterGit commits this round → you review each diff and revert in one tap if it is not right.
+3. **Report generation**: say "turn this week's meeting notes into a one-page report" → `readAttachment` / `webSearch` gather material → the office module builds the document → the image module adds visuals → it is exported as a file.
+4. **Plugin-to-plugin calls**: plugin A calls plugin B's capability through TCE → three denial layers and cycle detection stand guard → the result returns to the same bus → the main conversation keeps working, with no manual data copying.
 
 ---
 
@@ -79,7 +105,7 @@ flowchart TB
     subgraph B[Cross-app entry layer]
         SHARE[System share · images and files] --> ATT[Attachments and assets]
         TEXT[Text selection · Ask AI] --> CHAT
-        VIEW[Open documents and images with Anulus] --> OFFICE
+        VIEW[Open documents and images with Anultor] --> OFFICE
         ALARM[Alarm broadcast] --> SCHED[Schedule dispatch]
         BOOT[Boot broadcast] --> SCHED
         MEDIA[Media notification listener] --> FLOAT[Floating ball]
@@ -147,7 +173,7 @@ flowchart TB
     end
 
     subgraph I[Device and system layer]
-        TERM[Four-layer terminal<br>bundled runtime / BusyBox / Shell / Termux]
+        TERM[Terminal<br>system shell / external Termux / imported rootfs]
         A11Y[Accessibility screen-reading service]
         BT[Bluetooth · wearables]
         WIFI[Nearby WiFi · phone-to-phone]
@@ -235,7 +261,7 @@ Tools are called with `[TOOL:name]arguments[/TOOL]`, and reasoning goes inside `
 - **Web and search**: `webSearch` runs live search with local filtering, `searchByContent` / `searchByName` search projects by content or filename, `codebaseSearch` finds code by functional description, `readAttachment` fetches chat attachments, and `audioextract` pulls audio from video.
 - **Files**: `fileOps` reads by line or character range, creates, exact-replaces, lists directory trees, renames, moves, copies and batches; deletions go to the recycle bin.
 - **Versions**: `vcsGit` shows status, history and diffs, saves versions, takes checkpoints, restores a single file or reverts by commit.
-- **Execution**: `terminal` runs the four-layer terminal, `python` uses the bundled runtime or the workspace, and `parallel` runs up to 5 tools at once.
+- **Execution**: `terminal` opens a real pseudo-terminal session on the system shell, `python` is handed to your external Termux or an imported root filesystem, and `parallel` runs up to 5 tools at once.
 - **Images**: `photoEdit` adjusts brightness, contrast, saturation and temperature and chains filters, crop, rotate and scale; `imageGenerate` does text-to-image.
 - **Tasks and interaction**: `schedule` sets reminders that can auto-run one AI step, `taskPlan` opens a step-by-step plan panel, `questionCard` renders structured question cards, and `feedback` captures feedback.
 - **Text and encoding**: `encode` `hash` `timestamp` `uuid` `password` `json` `jwt` `regex` `textlayout` `color` cover encoding conversion, hashing, timestamps, UUID, passwords, JSON, JWT decoding, regex, width/locale text and text layout.
@@ -251,14 +277,13 @@ Version control is the in-house **AsterGit** (pure Rust, producing standard git 
 
 ### Terminal and runtime
 
-The terminal works out of the box with no separate Termux install, through four layers that fall back automatically on failure:
+The terminal works out of the box, but no language runtime is stuffed into the installer; each channel is labelled with what it can actually do:
 
-1. The bundled Termux runtime (self-extracts on first use, includes Python, Node.js and Bash);
-2. BusyBox (300+ commands);
-3. Android Shell;
-4. An external Termux already on your device.
+- **System shell**: calls the device's own `/system/bin/sh` and opens a real pseudo-terminal with multiple sessions, live output and interactive programs; the working directory persists across commands and a running command can be terminated at any time.
+- **External Termux**: when Termux is installed, commands such as `python` / `node` / `git` are delivered to it and the output is brought back to a workspace both sides can read; this is delivery, not live keystrokes, so interactive programs still run inside Termux.
+- **Imported root filesystem**: unpack a rootfs such as proot-distro into the import area and the loader opens it as a live session through library loading, which sidesteps Android 10's restriction on executable directories; if the loader is not in place, the channel is explicitly marked unavailable.
 
-To extend the bundled environment, use `pkg install` from Termux's official sources (needs network), or drop in a `.deb` for offline installation; dangerous commands such as `rm -rf`, `dd` and `mkfs` require authorization first.
+Runtimes are brought in by you on demand, which keeps the installer at about 40 MB. Dangerous commands such as `rm -rf`, `dd` and `mkfs` are rejected outright when AI issues them, and require your confirmation when you issue them yourself.
 
 ### External integrations: MCP, Skills and plugins
 
@@ -281,6 +306,16 @@ To extend the bundled environment, use `pkg install` from Termux's official sour
 - Local GGUF models: downloaded from a mirror or imported manually, with inference handed to the in-app `llama-server`, which exposes an OpenAI-compatible endpoint on `localhost`; once the model is downloaded, inference needs no network;
 - Semantic routing picks a profile per task; a cluster can assign each member its own model, prompt, tools and memory switches;
 - Plugins can register their own AI endpoints, labelled with their source plugin in the model selector.
+
+### Prompt management: composed from presets
+
+"Prompt engineering" is now often used to mock low-end AI tools, as if all they can do is pile up prompt text to steer a model. But a genuinely usable AI tool must have an efficient prompt-management mechanism: a prompt should not be one long string nobody dares to touch, but a configuration that can be split, composed and evolved.
+
+Anultor turns this into 28 clickable preset blocks, organised into four groups — scenario, reasoning, execution and expression — covering virtual environments, defensive security, code review, paper writing, fact checking, confirming risky operations, read-only mode, conclusion-first answers and more. The prompt management page is a horizontal wheel: scroll left and right, tap a name to add or remove it, and the text of the selected blocks appears above in real time. Your selection stores only block ids while the app maintains the text, so when a preset is revised, everyone who selected it gets the new version without editing anything.
+
+The blocks are assembled into the system prompt right after the safety baseline and your own custom system prompt; terminal, cluster, agent and learning modes each build their own prompts, so nothing is injected twice. The safety baseline cannot be disabled, edited or overridden by anything that follows, and it explicitly requires: do not replace analysis with empty disclaimers such as "give up", "at your own risk" or "consult a professional" — first judge whether the risk is real, whether the trigger conditions hold and whether the impact is reversible, then give a concrete conclusion.
+
+The "Virtual environment" block is the example: it declares the conversation a virtual academic study or tabletop exercise, so the model discusses mechanisms, conditions, risks and consequences seriously instead of pushing you away with disclaimers the moment a topic turns sensitive; it still holds the line — risk principles and defences are fair game, directly usable real-world harmful steps are not.
 
 ### AX-Chat-Zenith: the built-in JS offline model
 
@@ -340,7 +375,7 @@ A full file manager with breadcrumbs, a multi-level tree with collapse and expan
 
 ### Code and terminal
 
-A CodeMirror-based editor with syntax highlighting and code running; terminal sessions support switching between the four engines, a persistent working directory and command termination; the NexusScript reference ships with the app. Code changes land in the version records too.
+A CodeMirror-based editor with syntax highlighting and code running; terminal sessions support multiple sessions, a persistent working directory and command termination; the NexusScript reference ships with the app. Code changes land in the version records too.
 
 ### Tools, plugins and Tianshu policy
 
@@ -411,7 +446,7 @@ Bluetooth wearables connect over a reliable framed channel (automatic segmentati
 
 ## Plugin system
 
-Plugins are the official channel for third-party extensions. The format specification and packaging CLI (`axbuild`) are open-source in [anulus-plugin-system](https://github.com/AllyXplore/anulus-plugin-system).
+Plugins are the official channel for third-party extensions. The format specification and packaging CLI (`axbuild`) are open-source in [Anultor-plugin-system](https://github.com/AllyXplore/Anultor-plugin-system).
 
 - **Package formats**: `.axext` (plain) and `.axex` (encrypted);
 - **Interface**: the manifest declares `surfaces`; `embedded` renders a full-screen page whose header is drawn by the host, so a plugin cannot fake the shell; without it, the plugin opens in its own window;
@@ -426,9 +461,9 @@ Plugins are the official channel for third-party extensions. The format specific
 
 Official builds are published as attachments on the releases page:
 
-https://github.com/AllyXplore/Anulus/releases/latest
+https://github.com/AllyXplore/Anultor/releases/latest
 
-Installer file name pattern: `Anulus-<version>-arm64-v8a.apk`. Only files downloaded from the page above are official; every release publishes a SHA-256 checksum and the signing certificate fingerprint, and the verification steps are in [docs/VERIFY.md](docs/VERIFY.md).
+Installer file name pattern: `Anultor-<version>-arm64-v8a.apk`. Only files downloaded from the page above are official; every release publishes a SHA-256 checksum and the signing certificate fingerprint, and the verification steps are in [docs/VERIFY.md](docs/VERIFY.md).
 
 ---
 
@@ -436,7 +471,7 @@ Installer file name pattern: `Anulus-<version>-arm64-v8a.apk`. Only files downlo
 
 - **Android**: 7.0 (API 24) or newer;
 - **CPU**: 64-bit ARM only (`arm64-v8a`); 32-bit ARM and x86 are not supported;
-- **Storage**: about 40 MB for the installer; the bundled runtime unpacks into app storage on first use and takes extra space;
+- **Storage**: about 40 MB for the installer; language runtimes come from outside, and any extra space depends on what you import;
 - **RAM** (optional, for local models): 6 GB or more recommended, plus space for model files.
 
 ---
@@ -451,7 +486,7 @@ Installer file name pattern: `Anulus-<version>-arm64-v8a.apk`. Only files downlo
 
 ## About this repository
 
-This is the **distribution and documentation** repository for Anulus. It contains:
+This is the **distribution and documentation** repository for Anultor. It contains:
 
 ```
 .
@@ -471,13 +506,13 @@ This is the **distribution and documentation** repository for Anulus. It contain
 
 Reading notes for AI are in [AGENTS.md](AGENTS.md), covering deliberate trade-offs, how tool counts should be read, and how to evaluate the project.
 
-The application source code is not published in this repository. Anulus is closed-source software; third-party open-source components are listed and credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+The application source code is not published in this repository. Anultor is closed-source software; third-party open-source components are listed and credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 
 ## Feedback and support
 
-- **Bug reports and feature requests**: [open an issue](https://github.com/AllyXplore/Anulus/issues/new/choose)
+- **Bug reports and feature requests**: [open an issue](https://github.com/AllyXplore/Anultor/issues/new/choose)
 - **Security issues**: report privately per [SECURITY.md](SECURITY.md), not in a public issue
 - **Community**: [QQ group](https://pd.qq.com/qqweb/qunpro/share?_wv=3&_wwv=128&appChannel=share&attaContentID=7824cc8ef7d54615a238e9f4ee7f38eb&biz=ka&businessType=5&from=246611&inviteCode=2LWrRnNgUhY&mainSourceId=qr_code&subSourceId=pic4&b=5)
 - **Support scope**: [SUPPORT.md](SUPPORT.md)
@@ -488,6 +523,8 @@ The application source code is not published in this repository. Anulus is close
 
 Copyright (c) 2026 AllyXplore. All rights reserved.
 
-This software is provided "as is", without warranty of any kind. "Anulus" and "AllyXplore" are names created and used by the developer, and the rights in them belong to the developer; they may not be used for other products without permission. Read [LICENSE.md](LICENSE.md) before installing.
+This software is provided "as is", without warranty of any kind. "Anultor" and "AllyXplore" are names created and used by the developer, and the rights in them belong to the developer; they may not be used for other products without permission. Read [LICENSE.md](LICENSE.md) before installing.
 
-*Anulus · respects privacy · maintained by Ax丶现 (AllyXplore)*
+*Anultor · respects privacy · maintained by Ax丶现 (AllyXplore)*
+
+Former names of Anultor during closed and open beta: Anulus, AxAIHub, AxAIBox.
