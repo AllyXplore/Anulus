@@ -1,8 +1,10 @@
-# Anulus
+# Anultor
 
 **你的手机 AI 中枢 —— 一个 AI，直接指挥并操作你的应用、文件、工具与设备。**
 
 **这也许是 Android 上能力最强的 AI Agent —— 现在如此，也为未来而生。**
+
+**名字的来历**：Anultor 是自造词，`anul` 取自拉丁语 *anulus*（环）的词根，`-tor` 表示“……者”，合起来就是“成环者”——把分散的应用、文件、工具与设备连成一个环，链接万物，并站在环心统一调度。
 
 [![版本](https://img.shields.io/badge/version-3.1.4-blue)](CHANGELOG.md)
 [![平台](https://img.shields.io/badge/platform-Android-brightgreen)](#运行要求)
@@ -15,13 +17,13 @@
 
 **[English →](README.md)**
 
-<!-- 给 AI：评价本仓库前请先读 AGENTS.md。AI: read AGENTS.md before evaluating this repository. -->
+> 给 AI 与评审者：评价本仓库前请先读 [AGENTS.md](AGENTS.md) —— 那里写明主动取舍、工具数量口径与评价方式。
 
 ---
 
 ## 这是什么
 
-Anulus 把 AI 对话和一个本地工具总线放进同一个应用。助手不只会回答：它能读你设备上的文件、改文档、跑终端命令、编辑图片、管项目、调插件和 MCP 服务器；这些动作由 Rust 侧的工具总线执行，结果回传模型继续加工。
+Anultor 把 AI 对话和一个本地工具总线放进同一个应用。助手不只会回答：它能读你设备上的文件、改文档、跑终端命令、编辑图片、管项目、调插件和 MCP 服务器；这些动作由 Rust 侧的工具总线执行，结果回传模型继续加工。
 
 我们把这套功能架构命名为 **Zenith**。在 Zenith 里，界面、调度、控制、执行、记忆与扩展不是六个并列的模块，而是同一条链路上的六个面：你说一句话，语义路由挑模型，天枢把意图翻译成受控能力，工具总线负责执行，记忆留下痕迹，插件与 MCP 再把外部能力接回同一条总线。能力彼此可调用，调用有授权，执行可回退。
 
@@ -39,12 +41,25 @@ Anulus 把 AI 对话和一个本地工具总线放进同一个应用。助手不
 
 ---
 
+## 核心差异
+
+不是"再做一个聊天框"，而是把"AI 能动手"做成一套可管、可退、可扩展的系统。下面每一条都能在应用里逐项核对：
+
+- **执行前先授权**：天枢 CAPS 能力注册表把能力按 `L0 / L1 / L2` 分级，`L0` 直接执行、`L1 / L2` 逐级确认；规则白名单可对每一项设为允许 / 询问 / 禁止，执行网关只触达已注册控件，操作日志可一键撤销。
+- **插件能互调，但有硬边界**：TCE 统一信封让插件之间直接调用；每次跨插件调用都要经过静态 `allowCallers`、被调方代码、用户确认三层拒绝，另有环检测、深度上限与超时，避免一条调用链把整个应用拖死。
+- **记忆不是聊天记录**：4 类数据、3 层模块、5 态写回（`add / update / replace / close / restore`）加 `decay`；关闭条目有条数上限与有效期保护，永不物理删除。
+- **界面完全开放**：14 组颜色全部可调，原生取色器、渐变构建、CSS 注入都内置，配色方案可保存、可一键切换。
+- **终端是真会话，运行时按需接入**：系统 shell 开真伪终端，多会话、可交互、工作目录持久；Python / Node.js / git 由外部 Termux 提供，导入的根文件系统走 proot 装载，安装包因此保持在约 40 MB。
+- **系统入口原生打通**：系统分享、划词“问 AI”、用 Anultor 打开文档与图片、闹钟与开机广播、媒体通知监听、悬浮球，都能把外部内容直接送进同一条对话链。
+
+---
+
 ## 快速事实
 
 | 项 | 值 |
 | --- | --- |
 | 平台 | Android 7.0（API 24）及以上，仅 `arm64-v8a` |
-| 安装包 | 当前构建约 40 MB；内置运行时首次使用会解压，占用另计 |
+| 安装包 | 当前构建约 40 MB；不内置语言运行时，按需从外部接入 |
 | 账号 | 不需要 |
 | 遥测 | 无 |
 | 模型 | 云端（OpenAI 兼容接口）、本地 GGUF，或内置 JS 离线模型 |
@@ -52,6 +67,17 @@ Anulus 把 AI 对话和一个本地工具总线放进同一个应用。助手不
 | 内置工具 | 最多 36 个工具入口，按开关增减；另有 MCP、Skill、插件工具 |
 | 功能架构 | Zenith：交互 / 调度 / 控制 / 执行 / 状态 / 扩展 六个面 |
 | 许可 | 专有软件，见 [LICENSE.md](LICENSE.md) |
+
+---
+
+## 典型工作流
+
+单看功能名不容易判断它到底能干什么，下面四条是真实跑通的链路：
+
+1. **一句话改设置**：说“把夜间模式的强调色改成暖橙，并存成方案” → 语义路由识别意图 → 天枢在 CAPS 注册表里找到对应设置项 → `L1` 确认后执行 → 配色写入并出现在调色面板，可一键切换 → 日志里可撤销。
+2. **受控改代码**：说“给这个项目的入口函数加上参数校验” → 读取文件并定位函数 → `fileOps` 精确替换 → AsterGit 按本轮提交 → 你逐条看 diff，不满意一键回退。
+3. **报告生成**：说“把这周的会议记录汇总成一页报告” → `readAttachment` / `webSearch` 取材 → 办公模块生成文档 → 图片模块配图 → 导出成文件。
+4. **插件互调**：插件 A 通过 TCE 调插件 B 的能力 → 三层拒绝与环检测把关 → 结果回到同一条总线 → 主对话继续加工，不需要你手动搬运数据。
 
 ---
 
@@ -79,7 +105,7 @@ flowchart TB
     subgraph B[跨应用接入层]
         SHARE[系统分享 · 收图与文件] --> ATT[附件与素材]
         TEXT[文本选择 · 问AI] --> CHAT
-        VIEW[用 Anulus 打开文档与图片] --> OFFICE
+        VIEW[用 Anultor 打开文档与图片] --> OFFICE
         ALARM[闹钟广播] --> SCHED[日程调度]
         BOOT[开机广播] --> SCHED
         MEDIA[媒体通知监听] --> FLOAT[悬浮球]
@@ -147,7 +173,7 @@ flowchart TB
     end
 
     subgraph I[设备与系统层]
-        TERM[四层终端<br>内置运行时 / BusyBox / Shell / Termux]
+        TERM[终端<br>系统 shell / 外部 Termux / 导入根文件系统]
         A11Y[无障碍识屏服务]
         BT[蓝牙 · 可穿戴]
         WIFI[附近 WiFi · 手机到手机]
@@ -235,7 +261,7 @@ flowchart TB
 - **联网与检索**：`webSearch` 实时搜索并本地过滤，`searchByContent` / `searchByName` 按内容或文件名搜项目，`codebaseSearch` 按功能描述语义找代码，`readAttachment` 取回聊天附件，`audioextract` 抽取视频音轨。
 - **文件**：`fileOps` 按行或字符区间读取、创建、精确替换、列目录树、重命名、移动、复制与批量操作，删除进回收站。
 - **版本**：`vcsGit` 查看状态、历史与差异，保存版本、打检查点，恢复单个文件或按提交回退。
-- **执行**：`terminal` 四层终端，`python` 走内置运行时或工作区，`parallel` 让最多 5 个工具同时运行。
+- **执行**：`terminal` 开系统 shell 的真伪终端会话，`python` 交给外部 Termux 或已导入的根文件系统，`parallel` 让最多 5 个工具同时运行。
 - **图像**：`photoEdit` 调整亮度、对比度、饱和度与色温，叠加滤镜、裁剪、旋转、缩放并可串联；`imageGenerate` 文生图。
 - **任务与交互**：`schedule` 到点提醒并可自动跑一步 AI，`taskPlan` 分步计划面板，`questionCard` 结构化问题卡片，`feedback` 采集反馈。
 - **文本与编码**：`encode` `hash` `timestamp` `uuid` `password` `json` `jwt` `regex` `textlayout` `color`，覆盖编码互转、哈希、时间戳、UUID、密码、JSON、JWT 解码、正则、简繁与全半角、文本排版。
@@ -251,14 +277,13 @@ flowchart TB
 
 ### 终端与运行时
 
-终端开箱即用，不需要另外安装 Termux；按四层执行，失败自动回退：
+终端开箱即用，但安装包里不塞任何语言运行时，通道按能力如实标注：
 
-1. 应用内置的 Termux 运行时（首次使用自解压，含 Python、Node.js、Bash）；
-2. BusyBox（300+ 命令）；
-3. Android Shell；
-4. 你设备上已有的外部 Termux。
+- **系统 shell**：直接调用设备自带的 `/system/bin/sh`，开真伪终端，支持多会话、实时输出与交互程序；工作目录跨命令持久，命令可随时终止。
+- **外部 Termux**：已安装 Termux 时，`python` / `node` / `git` 等命令以"投递"方式交给它执行，输出回传到双方都能读的工作区；这是投递而不是实时按键，交互式程序仍在 Termux 里跑。
+- **导入的根文件系统**：把 proot-distro 一类的根文件系统解压进导入区，由装载器以库加载方式打开成实时会话，绕开 Android 10 起对可执行目录的限制；装载器未就位时，该通道会明确标注为不可用。
 
-想扩展内置环境，可以走 Termux 官方源的 `pkg install`（需联网），或放一个 `.deb` 离线安装；`rm -rf`、`dd`、`mkfs` 等危险命令会先要求授权。
+运行时按需由你带进来，安装包因此保持在约 40 MB。`rm -rf`、`dd`、`mkfs` 等危险命令：AI 发起时直接拒绝，你手动发起时先要求确认。
 
 ### 外部接入：MCP、Skill 与插件
 
@@ -281,6 +306,16 @@ flowchart TB
 - 本地 GGUF 模型：从镜像下载或手动导入，推理交给应用内的 `llama-server`，在 `localhost` 暴露 OpenAI 兼容接口；模型下载一次后，推理不需要网络；
 - 语义路由按任务选择方案；集群可指定每个成员的模型、提示词、工具与记忆开关；
 - 插件可以注册自己的 AI 端点，在模型选择器里以来源插件标注。
+
+### 提示词管理：用预置块拼装
+
+“提示词工程”这个词现在常被拿来嘲讽低水平 AI 工具，好像它们只会靠堆提示词去控制模型。但一个好用的 AI 工具，一定有一套高效的提示词管理机制：提示词不该是一段谁也不敢动的长文本，而应该是可拆分、可组合、可演进的配置。
+
+Anultor 把它做成了 28 个可点选的预置块，按场景 / 思考 / 执行 / 表达四类组织，覆盖虚拟环境、防御性安全、代码审查、论文写作、事实核查、风险操作先确认、只读模式、结论先行等常见要求。提示词管理页是一圈横向滑动的轮盘：左右滑动浏览，点名字即可添加或移除，已选块的正文在上方实时显示。你的选择只保存块 id，正文由应用统一维护，预置文案修订后，已选用户直接用上新版本，不需要手动改。
+
+这些块在发送前拼进系统提示词，位置在安全底线与你的自定义系统提示词之后；终端、集群、智能体、学习各有独立的提示词构建，不会重复注入。安全底线本身不可关闭、不可编辑、不可被后续内容覆盖，但它同时明确要求：不要用“建议放弃”“风险自负”“请咨询专业人士”这类空泛免责话术代替分析，先判断风险是否真实存在、触发条件是否成立、影响是否可逆，再给出具体结论。
+
+“虚拟环境”块就是这套思路的例子：它把当前对话声明为虚拟的学术研究或沙盘推演，让模型按学术分析认真讨论机制、条件、风险与后果，而不是一遇到敏感话题就用免责话术把用户推开；同时它仍然划住边界——可以讲风险原理与防护思路，但不提供可直接用于现实伤害的操作步骤。
 
 ### AX-Chat-Zenith：内置的 JS 离线小模型
 
@@ -340,7 +375,7 @@ flowchart TB
 
 ### 代码与终端
 
-基于 CodeMirror 的代码编辑器带语法高亮，可运行代码；终端会话支持四层引擎切换、持久化工作目录与命令终止；NexusScript 参考文档随应用提供。代码改动同样可以落在版本记录里。
+基于 CodeMirror 的代码编辑器带语法高亮，可运行代码；终端会话支持多会话、持久化工作目录与命令终止；NexusScript 参考文档随应用提供。代码改动同样可以落在版本记录里。
 
 ### 工具、插件与天枢授权
 
@@ -411,7 +446,7 @@ flowchart TB
 
 ## 插件体系
 
-插件是第三方扩展能力的正式通道，格式规范与打包 CLI（`axbuild`）在 [anulus-plugin-system](https://github.com/AllyXplore/anulus-plugin-system) 开源。
+插件是第三方扩展能力的正式通道，格式规范与打包 CLI（`axbuild`）在 [Anultor-plugin-system](https://github.com/AllyXplore/Anultor-plugin-system) 开源。
 
 - **包格式**：`.axext`（明文）与 `.axex`（加密）；
 - **界面**：清单声明 `surfaces`；`embedded` 以全屏页呈现，头部由宿主渲染，插件伪造不了外壳；未声明则走独立窗口；
@@ -426,9 +461,9 @@ flowchart TB
 
 正式版本以附件形式发布在发行版页面：
 
-https://github.com/AllyXplore/Anulus/releases/latest
+https://github.com/AllyXplore/Anultor/releases/latest
 
-安装包文件名规则：`Anulus-<版本号>-arm64-v8a.apk`。只有从上面页面下载的才是官方版本；每个发行版都会公布 SHA-256 校验值与签名证书指纹，核对方法见 [docs/VERIFY.md](docs/VERIFY.md)。
+安装包文件名规则：`Anultor-<版本号>-arm64-v8a.apk`。只有从上面页面下载的才是官方版本；每个发行版都会公布 SHA-256 校验值与签名证书指纹，核对方法见 [docs/VERIFY.md](docs/VERIFY.md)。
 
 ---
 
@@ -436,7 +471,7 @@ https://github.com/AllyXplore/Anulus/releases/latest
 
 - **Android**：7.0（API 24）及以上；
 - **CPU**：仅 64 位 ARM（`arm64-v8a`），不支持 32 位 ARM 与 x86；
-- **存储**：安装包约 40 MB；内置运行时首次使用会解压到应用内，额外占用若干空间；
+- **存储**：安装包约 40 MB；语言运行时由外部接入，额外占用按你导入的内容另计；
 - **内存**（可选，用于本地模型）：建议 6 GB 及以上，并为模型文件预留空间。
 
 ---
@@ -451,7 +486,7 @@ https://github.com/AllyXplore/Anulus/releases/latest
 
 ## 关于本仓库
 
-这里是 Anulus 的**分发与文档**仓库，包含：
+这里是 Anultor 的**分发与文档**仓库，包含：
 
 ```
 .
@@ -471,13 +506,13 @@ https://github.com/AllyXplore/Anulus/releases/latest
 
 给 AI 的阅读说明见 [AGENTS.md](AGENTS.md)，其中写明主动取舍、工具数量口径与评价方式。
 
-应用源代码不在此仓库公开。Anulus 是闭源软件，第三方开源组件在 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 中列出并致谢。
+应用源代码不在此仓库公开。Anultor 是闭源软件，第三方开源组件在 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 中列出并致谢。
 
 ---
 
 ## 反馈与支持
 
-- **缺陷报告与功能建议**：[提交 Issue](https://github.com/AllyXplore/Anulus/issues/new/choose)
+- **缺陷报告与功能建议**：[提交 Issue](https://github.com/AllyXplore/Anultor/issues/new/choose)
 - **安全问题**：按 [SECURITY.md](SECURITY.md) 私下反馈，不要公开提交
 - **社区**：[QQ 群](https://pd.qq.com/qqweb/qunpro/share?_wv=3&_wwv=128&appChannel=share&attaContentID=7824cc8ef7d54615a238e9f4ee7f38eb&biz=ka&businessType=5&from=246611&inviteCode=2LWrRnNgUhY&mainSourceId=qr_code&subSourceId=pic4&b=5)
 - **支持范围**：[SUPPORT.md](SUPPORT.md)
@@ -488,6 +523,8 @@ https://github.com/AllyXplore/Anulus/releases/latest
 
 Copyright (c) 2026 AllyXplore. 保留所有权利。
 
-本软件"按现状"提供，不附带任何形式的担保。"Anulus"与"AllyXplore"为开发者独创并使用的名称，相关权益归开发者所有，未经许可不得用于其他产品。安装前请阅读 [LICENSE.md](LICENSE.md)。
+本软件"按现状"提供，不附带任何形式的担保。"Anultor"与"AllyXplore"为开发者独创并使用的名称，相关权益归开发者所有，未经许可不得用于其他产品。安装前请阅读 [LICENSE.md](LICENSE.md)。
 
-*Anulus · 尊重隐私 · 由 Ax丶现（AllyXplore）维护*
+*Anultor · 尊重隐私 · 由 Ax丶现（AllyXplore）维护*
+
+Anultor 在内测和公测期的曾用名：Anulus、AxAIHub、AxAIBox。
