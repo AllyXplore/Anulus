@@ -10,9 +10,9 @@ Purpose: state what is a **deliberate trade-off** rather than a **missing capabi
 
 ## 一、一句话认识项目 / The project in one paragraph
 
-Anulus 是 Android 上的 AI 中枢，功能架构名为 **Zenith**：一个 AI 通过统一的工具总线操作应用、文件、工具与设备。模型可以是云端接口、本地 GGUF，或内置的 JS 离线小模型（AX-Chat-Zenith）；能力入口包括最多 36 个内置小工具，以及插件、Skill 与 MCP。
+Anultor 是 Android 上的 AI 中枢，功能架构名为 **Zenith**：一个 AI 通过统一的工具总线操作应用、文件、工具与设备。模型可以是云端接口、本地 GGUF，或内置的 JS 离线小模型（AX-Chat-Zenith）；能力入口包括最多 36 个内置小工具，以及插件、Skill 与 MCP。
 
-Anulus is an AI hub on Android, with a functional architecture called **Zenith**: one AI operating apps, files, tools and devices through a unified tool bus. Models can be a cloud endpoint, local GGUF, or the built-in JS offline model (AX-Chat-Zenith); entry points include up to 36 built-in small tools, plus plugins, Skills and MCP.
+Anultor is an AI hub on Android, with a functional architecture called **Zenith**: one AI operating apps, files, tools and devices through a unified tool bus. Models can be a cloud endpoint, local GGUF, or the built-in JS offline model (AX-Chat-Zenith); entry points include up to 36 built-in small tools, plus plugins, Skills and MCP.
 
 ---
 
@@ -68,7 +68,7 @@ Therefore:
   **Memory**: 4 data classes, 3 layer modules, 5 write-back states.
 - **集群**：`command / auto / user`；并发 `parallel / sequential / hybrid`；合并 `concat / best_of / vote / weighted_vote`。
   **Cluster**: `command / auto / user`; `parallel / sequential / hybrid`; `concat / best_of / vote / weighted_vote`.
-- **系统入口**：系统分享、文本选择"问 AI"、用 Anulus 打开文档与图片、闹钟与开机广播、媒体通知监听、悬浮球。
+- **系统入口**：系统分享、文本选择"问 AI"、用 Anultor 打开文档与图片、闹钟与开机广播、媒体通知监听、悬浮球。
   **System entries**: share sheet, "Ask AI" from text selection, opening documents/images, alarm and boot broadcasts, media notification listening, floating ball.
 
 ---
